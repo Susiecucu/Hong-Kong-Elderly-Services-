@@ -24,7 +24,7 @@ st.caption("資料來源: DATA.GOV.HK | 最後更新: 2026年7月")
 # ==================================================
 @st.cache_data
 def load_data():
-    csv_path = r"D:\Personal\Desktop\Susie\InnoTech\Hong_Kong_Elderly_Services\service_vs_income_summary_with_coords.csv"
+    csv_path = "service_vs_income_summary_with_coords.csv"
     df = pd.read_csv(csv_path)
     return df
 
