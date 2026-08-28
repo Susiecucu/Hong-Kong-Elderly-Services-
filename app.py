@@ -197,24 +197,26 @@ st.divider()
 st.subheader("🗺️ 服務設施地理分佈")
 
 if "Latitude" in df.columns and "Longitude" in df.columns and df["Latitude"].notna().any():
-    fig4 = px.scatter_geo(
+    fig4 = px.scatter_map(
         df,
         lat="Latitude",
         lon="Longitude",
         size="Total_Service_Points",
         color="Vacancy_Rate" if "Vacancy_Rate" in df.columns else None,
         hover_name="District",
+        hover_data={
+            "Total_Service_Points": True,
+            "Public_Total_Points": True,
+            "Private_Nursing_Homes": True,
+            "Vacancy_Rate": True if "Vacancy_Rate" in df.columns else False
+        },
         title="各區長者服務分佈 (點越大 = 服務越多)",
-        projection="mercator",
-        scope="asia",
+        map_style="carto-positron",
+        zoom=10,
         center={"lat": 22.35, "lon": 114.15},
         color_continuous_scale=["#2E86AB", "yellow", "#A23B2C"] if "Vacancy_Rate" in df.columns else None
     )
-    fig4.update_geos(
-        lonaxis_range=[113.8, 114.4],
-        lataxis_range=[22.1, 22.6],
-        resolution=50
-    )
+    fig4.update_layout(height=600)
     st.plotly_chart(fig4, use_container_width=True)
 else:
     st.info("💡 地圖需要經緯度數據，請確保數據包含 Latitude 和 Longitude 列")
