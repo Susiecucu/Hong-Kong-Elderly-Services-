@@ -157,29 +157,19 @@ else:
 st.dataframe(display_df, use_container_width=True)
 
 # ==================================================
-# 6. 暫托名單展示區
+# 6. 暫托名單展示區 (還原穩定版)
 # ==================================================
 if vacancy_df is not None:
     if selected_district != "全部":
         if user_role in ["👨‍👩‍👧 家屬/照顧者", "💼 前線社工"]:
             st.subheader(f"📍 {selected_district} 有空缺的暫托中心")
             
-            # 將英文區名轉換為中文區名以匹配 CSV
-            district_map = {
-                "Sham Shui Po": "深水埗區", "Central and Western": "中西區", "Eastern": "東區",
-                "Wan Chai": "灣仔區", "Southern": "南區", "Islands": "離島區",
-                "Kowloon City": "九龍城區", "Kwun Tong": "觀塘區", "Wong Tai Sin": "黃大仙區",
-                "Sai Kung": "西貢區", "Yau Tsim Mong": "油尖旺區", "Shatin": "沙田區",
-                "Tai Po": "大埔", "North": "北區", "Yuen Long": "元朗區",
-                "Tuen Mun": "屯門區", "Tsuen Wan": "荃灣區", "Kwai Tsing": "葵青區"
-            }
-            target_district = district_map.get(selected_district, selected_district)
-
-            # 過濾資料
+            # 【還原】直接用預設的 District 欄位進行精準比對
             district_vacancy = vacancy_df[
-                (vacancy_df["District_ZH"].str.strip() == target_district) & 
+                (vacancy_df["District"].astype(str).str.strip().str.upper() == selected_district.upper()) & 
                 (vacancy_df["No. of Vacancy"] >= min_vacancy)
             ]
+            
             if org_keyword:
                 district_vacancy = district_vacancy[district_vacancy["Name of DE/DCU"].str.contains(org_keyword, case=False, na=False)]
 
@@ -192,18 +182,23 @@ if vacancy_df is not None:
                 st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
                 
                 for _, row in district_vacancy.iterrows():
+                    # 獲取距離
                     dist_text = f"🚗 距離：{row['Distance']:.1f} 公里" if 'Distance' in row and pd.notna(row['Distance']) else ""
                     
-                    # 安全獲取電話
+                    # 獲取電話 (確保相容 Tel. 或 Telephone 欄位)
                     phone = "未提供"
-                    if pd.notna(row['Telephone']):
-                        phone = str(row['Telephone']).replace(" ", "").split('/')[0].split('\n')[0].strip()
+                    for col in row.index:
+                        if 'tel' in col.lower():
+                            if pd.notna(row[col]):
+                                phone = str(row[col]).replace(" ", "").split('/')[0].split('\n')[0].strip()
+                            break
                     
+                    # 卡片顯示
                     with st.container():
                         st.markdown(f"""
                         <div style="background-color: #FFFFFF; border-radius: 10px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid #2E86AB; margin-bottom: 10px;">
                             <h3 style="margin-top: 0; color: #2E86AB;">🏥 {row['Name of DE/DCU']}</h3>
-                            <p style="color: #555; font-size: 1.05em;">📍 {row['Address_ZH']}</p>
+                            <p style="color: #555; font-size: 1.05em;">📍 {row.get('Address', row.get('地址', '無地址'))}</p>
                         </div>
                         """, unsafe_allow_html=True)
                         
