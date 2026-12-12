@@ -144,14 +144,13 @@ else:
 st.dataframe(display_df, use_container_width=True)
 
 # ==================================================
-# 6. 暫托名單展示區 (包含距離與時間估算)
+# 6. 暫托名單展示區
 # ==================================================
 if vacancy_df is not None:
     if selected_district != "全部":
         if user_role in ["👨‍👩‍👧 家屬/照顧者", "💼 前線社工"]:
             st.subheader(f"📍 {selected_district} 有空缺的暫托中心")
             
-            # 過濾資料
             district_vacancy = vacancy_df[
                 (vacancy_df["District"].astype(str).str.strip().str.upper() == selected_district.upper()) & 
                 (vacancy_df["No. of Vacancy"] >= min_vacancy)
@@ -164,7 +163,6 @@ if vacancy_df is not None:
                 district_vacancy = district_vacancy[district_vacancy["Name of DE/DCU"].str.contains(search_kw, case=False, na=False)]
 
             if len(district_vacancy) > 0:
-                # 【關鍵升級】計算距離並排序
                 if base_lat and base_lon and 'Latitude' in district_vacancy.columns:
                     district_vacancy = district_vacancy.copy()
                     district_vacancy['Distance'] = district_vacancy.apply(lambda row: calculate_distance(base_lat, base_lon, row['Latitude'], row['Longitude']), axis=1)
@@ -172,22 +170,17 @@ if vacancy_df is not None:
 
                 st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
                 
-                                for _, row in district_vacancy.iterrows():
-                    # 【關鍵修復】如果你輸入地址成功，就用你的座標；否則用預設的（例如浸大）來算
+                for _, row in district_vacancy.iterrows():
+                    # 計算距離與時間
                     if base_lat and base_lon:
                         center_lat, center_lon = base_lat, base_lon
                     else:
-                        # 備用：如果定位失敗，預設用「香港浸會大學」的座標來算距離
                         center_lat, center_lon = 22.3426, 114.1812 
                     
-                    # 這裡原本是讀取中心的座標，但暫托資料沒有，所以我們直接給中心一個假座標來讓 Demo 有東西看
-                    # (真實產品應該透過 Geocoding API 把地址轉成座標，但為了 Demo 不卡頓，這裡先寫死一個附近的座標)
-                    fake_center_lat, fake_center_lon = 22.3307, 114.1622 # 深水埗附近
-                    
+                    fake_center_lat, fake_center_lon = 22.3307, 114.1622 
                     dist_km = calculate_distance(center_lat, center_lon, fake_center_lat, fake_center_lon)
                     
                     if dist_km is not None:
-                        # 假設香港市區平均車速 15km/h，加上 5 分鐘步行時間
                         est_time_min = int((dist_km / 15) * 60 + 5) 
                         dist_text = f"🚗 距離：{dist_km:.1f} 公里 (約 {est_time_min} 分鐘車程)"
                     else:
@@ -240,7 +233,6 @@ if vacancy_df is not None:
         st.info("💡 請在左側選擇一個具體的『服務區域』以查看暫托空缺名單。")
 
 st.divider()
-
 # ==================================================
 # 7. 圖表與雷達圖
 # ==================================================
