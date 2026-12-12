@@ -159,19 +159,27 @@ st.dataframe(display_df, use_container_width=True)
 # ==================================================
 # 6. 暫托名單展示區 (還原穩定版)
 # ==================================================
+# ==================================================
+# 6. 暫托名單展示區
+# ==================================================
 if vacancy_df is not None:
     if selected_district != "全部":
         if user_role in ["👨‍👩‍👧 家屬/照顧者", "💼 前線社工"]:
             st.subheader(f"📍 {selected_district} 有空缺的暫托中心")
             
-            # 【還原】直接用預設的 District 欄位進行精準比對
+            # 過濾資料
             district_vacancy = vacancy_df[
                 (vacancy_df["District"].astype(str).str.strip().str.upper() == selected_district.upper()) & 
                 (vacancy_df["No. of Vacancy"] >= min_vacancy)
             ]
             
             if org_keyword:
-                district_vacancy = district_vacancy[district_vacancy["Name of DE/DCU"].str.contains(org_keyword, case=False, na=False)]
+                search_kw = org_keyword
+                if "東華" in search_kw: search_kw = "Tung Wah"
+                elif "保良局" in search_kw: search_kw = "Po Leung Kuk"
+                elif "聖公會" in search_kw: search_kw = "Sheng Kung Hui"
+                elif "明愛" in search_kw: search_kw = "Caritas"
+                district_vacancy = district_vacancy[district_vacancy["Name of DE/DCU"].str.contains(search_kw, case=False, na=False)]
 
             if len(district_vacancy) > 0:
                 if base_lat and base_lon and 'Latitude' in district_vacancy.columns:
@@ -181,7 +189,7 @@ if vacancy_df is not None:
 
                 st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
                 
-                               for _, row in district_vacancy.iterrows():
+                for _, row in district_vacancy.iterrows():
                     # 獲取距離
                     dist_text = f"🚗 距離：{row['Distance']:.1f} 公里" if 'Distance' in row and pd.notna(row['Distance']) else ""
                     
@@ -193,7 +201,7 @@ if vacancy_df is not None:
                                 phone = str(row[col]).replace(" ", "").split('/')[0].split('\n')[0].strip()
                             break
                     
-                    # 【新增】獲取中英文名稱與地址
+                    # 獲取中英文名稱與地址
                     name_en = row.get('Name of DE/DCU', '')
                     name_zh = row.get('長者日間護理中心／單位名稱', '')
                     address = row.get('Address', row.get('地址', '無地址'))
@@ -236,7 +244,6 @@ if vacancy_df is not None:
         st.info("💡 請在左側選擇一個具體的『服務區域』以查看暫托空缺名單。")
 
 st.divider()
-
 # ==================================================
 # 7. 圖表與雷達圖
 # ==================================================
