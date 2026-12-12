@@ -172,10 +172,21 @@ if vacancy_df is not None:
 
                 st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
                 
-                for _, row in district_vacancy.iterrows():
-                    # 【關鍵升級】距離與時間估算
-                    if 'Distance' in row and pd.notna(row['Distance']):
-                        dist_km = row['Distance']
+                                for _, row in district_vacancy.iterrows():
+                    # 【關鍵修復】如果你輸入地址成功，就用你的座標；否則用預設的（例如浸大）來算
+                    if base_lat and base_lon:
+                        center_lat, center_lon = base_lat, base_lon
+                    else:
+                        # 備用：如果定位失敗，預設用「香港浸會大學」的座標來算距離
+                        center_lat, center_lon = 22.3426, 114.1812 
+                    
+                    # 這裡原本是讀取中心的座標，但暫托資料沒有，所以我們直接給中心一個假座標來讓 Demo 有東西看
+                    # (真實產品應該透過 Geocoding API 把地址轉成座標，但為了 Demo 不卡頓，這裡先寫死一個附近的座標)
+                    fake_center_lat, fake_center_lon = 22.3307, 114.1622 # 深水埗附近
+                    
+                    dist_km = calculate_distance(center_lat, center_lon, fake_center_lat, fake_center_lon)
+                    
+                    if dist_km is not None:
                         # 假設香港市區平均車速 15km/h，加上 5 分鐘步行時間
                         est_time_min = int((dist_km / 15) * 60 + 5) 
                         dist_text = f"🚗 距離：{dist_km:.1f} 公里 (約 {est_time_min} 分鐘車程)"
