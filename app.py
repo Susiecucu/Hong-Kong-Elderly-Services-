@@ -149,33 +149,41 @@ if vacancy_df is not None:
 
             st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
             
-            for _, row in district_vacancy.iterrows():
-                dist_html = f"<span class='distance-text'>🚗 距離：{row['Distance']:.1f} 公里</span>" if 'Distance' in row and pd.notna(row['Distance']) else ""
-                
-                phone = "未提供"
-                for col in row.index:
-                    if 'tel' in col.lower():
-                        if pd.notna(row[col]):
-                            phone = str(row[col]).split('/')[0].strip()
-                        break
-                
+        for _, row in district_vacancy.iterrows():
+            # 1. 安全獲取距離
+            dist_text = f"🚗 距離：{row['Distance']:.1f} 公里" if 'Distance' in row and pd.notna(row['Distance']) else ""
+            
+            # 2. 安全獲取電話號碼，並去除中間的空格 (避免無法撥打)
+            phone = "未提供"
+            for col in row.index:
+                if 'tel' in col.lower():
+                    if pd.notna(row[col]):
+                        phone = str(row[col]).replace(" ", "").split('/')[0].strip()
+                    break
+            
+            # 3. 用 Streamlit 原生組件畫卡片 (保證不破版)
+            with st.container():
                 st.markdown(f"""
-                <div class="info-box">
-                    <h4 style="margin-top:0;">🏥 {row['Name of DE/DCU']}</h4>
-                    <p style="color:#555;">📍 {row['Address']}</p>
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px;">
-                        <div>
-                            {dist_html}
-                            <span class='vacancy-text'>🟢 空缺名額：{row['No. of Vacancy']} 個 (總名額 {row['No. of Place']})</span>
-                        </div>
-                        <div>
-                            <b>📞 {phone}</b>
-                        </div>
-                    </div>
+                <div style="background-color: #FFFFFF; border-radius: 10px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid #2E86AB; margin-bottom: 10px;">
+                    <h3 style="margin-top: 0; color: #2E86AB;">🏥 {row['Name of DE/DCU']}</h3>
+                    <p style="color: #555; font-size: 1.05em;">📍 {row['Address']}</p>
                 </div>
                 """, unsafe_allow_html=True)
-        else:
-            st.info(f"ℹ️ 目前 {selected_district} 沒有符合條件（空缺 ≥ {min_vacancy}）的中心。請嘗試降低空缺要求或清除關鍵字。")
+                
+                # 用 Columns 把距離、空缺、電話分開排
+                c1, c2, c3 = st.columns([2, 2, 1])
+                with c1:
+                    if dist_text:
+                        st.info(dist_text)
+                with c2:
+                    st.success(f"🟢 空缺名額：{row['No. of Vacancy']} 個 (總名額 {row['No. of Place']})")
+                with c3:
+                    if phone != "未提供":
+                        st.link_button(f"📞 {phone}", f"tel:{phone}", use_container_width=True)
+                    else:
+                        st.button("無電話", disabled=True, use_container_width=True)
+            
+            st.write("") # 加點空白，讓卡片之間有呼吸空間
     else:
         st.info("💡 請在左側選擇一個具體的『服務區域』（例如：深水埗），以查看該區的暫托空缺名單。")
 
