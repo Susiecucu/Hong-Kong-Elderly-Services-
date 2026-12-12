@@ -210,15 +210,25 @@ with col_right:
         categories = ['公營服務點', '私營服務點', '暫托空缺率', '服務多樣性', '資源平衡度']
         radar_values = [min(data_row['Public_Total_Points'] * 5, 100), min(data_row['Private_Nursing_Homes'] * 5, 100), data_row['Vacancy_Rate'], 60, 40]
         
+        # 準備資料：把第一個點加在最後面，讓圖形完美閉合
+        r_vals = [min(data_row['Public_Total_Points'] * 5, 100), min(data_row['Private_Nursing_Homes'] * 5, 100), data_row['Vacancy_Rate'], 60, 40]
+        theta_vals = ['公營服務點', '私營服務點', '暫托空缺率', '服務多樣性', '資源平衡度']
+        
+        # 閉合圖形
+        r_vals.append(r_vals[0])
+        theta_vals.append(theta_vals[0])
+
         fig_radar = go.Figure()
         fig_radar.add_trace(go.Scatterpolar(
-            r=radar_values, theta=categories, fill='toself',
-            fillcolor='rgba(46, 134, 171, 0.3)',
-            line=dict(color='#2E86AB', width=3),
+            r=r_vals, 
+            theta=theta_vals, 
+            fill='toself', # 填滿顏色
+            fillcolor='rgba(46, 134, 171, 0.3)', # 半透明淡藍色
+            line=dict(color='#2E86AB', width=3), # 藍色粗外線
             name=selected_district
         ))
         fig_radar.update_layout(
-            polar=dict(radialaxis=dict(visible=True, range=[0, 100], showticklabels=False)),
+            polar=dict(radialaxis=dict(visible=True, range=[0, 100], showticklabels=False)), 
             showlegend=False, height=350, margin=dict(t=40, b=40, l=40, r=40)
         )
         st.plotly_chart(fig_radar, use_container_width=True)
