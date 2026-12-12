@@ -195,10 +195,23 @@ if vacancy_df is not None:
                     
                     # 卡片顯示
                     with st.container():
+                                           # 獲取中英文名稱與地址
+                    name_en = row.get('Name of DE/DCU', '')
+                    name_zh = row.get('長者日間護理中心／單位名稱', '')
+                    address = row.get('Address', row.get('地址', '無地址'))
+
+                    # 判斷是否有中文名，如果沒有就只顯示英文
+                    if pd.notna(name_zh) and str(name_zh).strip() != "":
+                        title_html = f"<h3 style='margin-top: 0; color: #2E86AB;'>{name_zh}</h3><h5 style='color: #666; margin-top: -5px; margin-bottom: 15px;'>{name_en}</h5>"
+                    else:
+                        title_html = f"<h3 style='margin-top: 0; color: #2E86AB;'>{name_en}</h3>"
+
+                    # 渲染卡片
+                    with st.container():
                         st.markdown(f"""
                         <div style="background-color: #FFFFFF; border-radius: 10px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid #2E86AB; margin-bottom: 10px;">
-                            <h3 style="margin-top: 0; color: #2E86AB;">🏥 {row['Name of DE/DCU']}</h3>
-                            <p style="color: #555; font-size: 1.05em;">📍 {row.get('Address', row.get('地址', '無地址'))}</p>
+                            {title_html}
+                            <p style="color: #555; font-size: 1.05em;">📍 {address}</p>
                         </div>
                         """, unsafe_allow_html=True)
                         
