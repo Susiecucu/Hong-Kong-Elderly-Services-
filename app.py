@@ -1,5 +1,5 @@
 # ==================================================
-# ElderEase - 香港長者服務資源查詢工具 (Demo 必勝版)
+# ElderEase - 香港長者服務資源查詢工具 (完美匹配 CSV 版)
 # ==================================================
 
 import streamlit as st
@@ -39,12 +39,21 @@ def load_data():
 
 @st.cache_data
 def load_vacancy_data():
-    # 這裡用你上傳的數據結構，在真實 Streamlit 環境請確保能抓到 CSV
+    # 直接讀取 URL
     url = "https://www.swd.gov.hk/datagovhk/elderly/Vacancy-Position-of-DPDRSE.csv"
     df = pd.read_csv(url, encoding='utf-16', sep='\t')
+    # 清理欄位名稱的空格
     df.columns = df.columns.str.strip()
-    # 處理欄位名稱
-    df = df.rename(columns={df.columns[16]: "No. of Place", df.columns[18]: "No. of Vacancy", df.columns[14]: "Tel."})
+    
+    # 【關鍵修正】直接使用你 CSV 檔案裡的中文欄位名稱
+    df = df.rename(columns={
+        "地區": "District_ZH",
+        "No. of Vacancy": "No. of Vacancy",
+        "No. of Place": "No. of Place",
+        "Tel.": "Telephone",
+        "地址": "Address_ZH"
+    })
+    # 確保空缺數字是數字格式
     df["No. of Vacancy"] = pd.to_numeric(df["No. of Vacancy"], errors='coerce')
     df["No. of Place"] = pd.to_numeric(df["No. of Place"], errors='coerce')
     return df
@@ -58,7 +67,7 @@ except Exception as e:
 
 try:
     vacancy_df = load_vacancy_data()
-    st.caption("✅ 已串接社署即時暫托空缺數據 API")
+    st.caption("✅ 已成功串接社署即時暫托空缺數據")
 except Exception as e:
     vacancy_df = None
     st.warning(f"⚠️ 無法載入暫托數據: {e}")
@@ -81,22 +90,22 @@ user_role = st.sidebar.radio(
 )
 st.sidebar.markdown("---")
 
+# 全港總空缺
 if vacancy_df is not None:
     total_hk_vacancy = int(vacancy_df["No. of Vacancy"].sum())
     st.sidebar.metric(label="🇭🇰 全港即時暫托空缺", value=f"{total_hk_vacancy} 個")
     st.sidebar.markdown("---")
 
 st.sidebar.header("📍 服務區域定位")
+# 預設載入深水埗區
 districts = ["全部"] + df["District"].tolist()
-# 【Demo 必勝】預設深水埗
 default_index = districts.index('Sham Shui Po') if 'Sham Shui Po' in districts else 0
 selected_district = st.sidebar.selectbox("選擇區域", districts, index=default_index)
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("### ⚙️ 進階篩選")
 min_vacancy = st.sidebar.slider("最少空缺名額", 1, 20, 1)
-# 【Demo 必勝】預設搜尋東華，讓評審一看就看到結果
-org_keyword = st.sidebar.text_input("搜尋機構名稱（如：東華）", "東華") 
+org_keyword = st.sidebar.text_input("搜尋機構名稱（如：東華）", "")
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("### 📍 距離計算")
@@ -105,8 +114,7 @@ selected_landmark = st.sidebar.selectbox("選擇參考地標", list(landmarks.ke
 
 base_lat, base_lon = None, None
 if selected_landmark == "不計算距離":
-    # 【Demo 必勝】預設輸入地址
-    user_address = st.sidebar.text_input("或輸入地址（按 Enter 定位）", "深水埗")
+    user_address = st.sidebar.text_input("或輸入地址（按 Enter 定位）", "")
     if user_address:
         try:
             res = requests.get(f"https://www.map.gov.hk/gs/api/v1.0.0/locationSearch?q={user_address}", timeout=5).json()
@@ -129,7 +137,7 @@ col4.metric("📊 平均空缺率", f"{df['Vacancy_Rate'].mean():.1f}%")
 st.divider()
 
 # ==================================================
-# 5. 數據展示區 & 針對角色的專屬反饋
+# 5. 數據展示區
 # ==================================================
 if selected_district == "全部":
     display_df = df
@@ -138,12 +146,13 @@ else:
     display_df = df[df["District"] == selected_district]
     st.subheader(f"📊 {selected_district} 的服務數據")
 
+# 根據身份顯示提示
 if user_role == "👨‍👩‍👧 家屬/照顧者":
-    st.info("💡 **家屬視角**：下方已為您列出即時暫托空缺。您可以輸入地址以計算距離，並直接點擊電話致電。")
+    st.info("💡 **家屬視角**：下方已為您列出即時暫托空缺。您可以點擊電話致電。")
 elif user_role == "💼 前線社工":
-    st.info("💡 **社工視角**：請注意下方的公私營資源比例與雷達圖，這能協助您評估該區的轉介策略與潛在服務缺口。")
+    st.info("💡 **社工視角**：請注意下方的公私營資源比例與雷達圖。")
 else:
-    st.info("💡 **政策視角**：請重點關注下方的熱力圖與各區服務點分佈，這揭示了資源錯配的區域，可作為未來資源重新分配的數據實證。")
+    st.info("💡 **政策視角**：請重點關注下方的熱力圖與各區服務點分佈。")
 
 st.dataframe(display_df, use_container_width=True)
 
@@ -155,30 +164,20 @@ if vacancy_df is not None:
         if user_role in ["👨‍👩‍👧 家屬/照顧者", "💼 前線社工"]:
             st.subheader(f"📍 {selected_district} 有空缺的暫托中心")
             
-            # 處理中英文匹配問題 (Sham Shui Po -> 深水埗區)
-            district_match = selected_district
-            if selected_district == "Sham Shui Po": district_match = "深水埗區"
-            elif selected_district == "Central and Western": district_match = "中西區"
-            elif selected_district == "Eastern": district_match = "東區"
-            elif selected_district == "Wan Chai": district_match = "灣仔區"
-            elif selected_district == "Southern": district_match = "南區"
-            elif selected_district == "Islands": district_match = "離島區"
-            elif selected_district == "Kowloon City": district_match = "九龍城區"
-            elif selected_district == "Kwun Tong": district_match = "觀塘區"
-            elif selected_district == "Wong Tai Sin": district_match = "黃大仙區"
-            elif selected_district == "Sai Kung": district_match = "西貢區"
-            elif selected_district == "Yau Tsim Mong": district_match = "油尖旺區"
-            elif selected_district == "Shatin": district_match = "沙田區"
-            elif selected_district == "Tai Po": district_match = "大埔"
-            elif selected_district == "North": district_match = "北區"
-            elif selected_district == "Yuen Long": district_match = "元朗區"
-            elif selected_district == "Tuen Mun": district_match = "屯門區"
-            elif selected_district == "Tsuen Wan": district_match = "荃灣區"
-            elif selected_district == "Kwai Tsing": district_match = "葵青區"
+            # 將英文區名轉換為中文區名以匹配 CSV
+            district_map = {
+                "Sham Shui Po": "深水埗區", "Central and Western": "中西區", "Eastern": "東區",
+                "Wan Chai": "灣仔區", "Southern": "南區", "Islands": "離島區",
+                "Kowloon City": "九龍城區", "Kwun Tong": "觀塘區", "Wong Tai Sin": "黃大仙區",
+                "Sai Kung": "西貢區", "Yau Tsim Mong": "油尖旺區", "Shatin": "沙田區",
+                "Tai Po": "大埔", "North": "北區", "Yuen Long": "元朗區",
+                "Tuen Mun": "屯門區", "Tsuen Wan": "荃灣區", "Kwai Tsing": "葵青區"
+            }
+            target_district = district_map.get(selected_district, selected_district)
 
-            # 進行過濾 (放寬條件，只要包含關鍵字或區域匹配)
+            # 過濾資料
             district_vacancy = vacancy_df[
-                (vacancy_df["地區"].str.strip() == district_match) & 
+                (vacancy_df["District_ZH"].str.strip() == target_district) & 
                 (vacancy_df["No. of Vacancy"] >= min_vacancy)
             ]
             if org_keyword:
@@ -192,29 +191,19 @@ if vacancy_df is not None:
 
                 st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
                 
-                csv = district_vacancy[['Name of DE/DCU', '地址', 'No. of Vacancy']].to_csv(index=False).encode('utf-8-sig')
-                st.download_button(
-                    label="📥 下載該區暫托空缺名單 (CSV)",
-                    data=csv,
-                    file_name=f"{selected_district}_vacancy_list.csv",
-                    mime="text/csv",
-                )
-
                 for _, row in district_vacancy.iterrows():
                     dist_text = f"🚗 距離：{row['Distance']:.1f} 公里" if 'Distance' in row and pd.notna(row['Distance']) else ""
                     
+                    # 安全獲取電話
                     phone = "未提供"
-                    for col in row.index:
-                        if 'tel' in col.lower():
-                            if pd.notna(row[col]):
-                                phone = str(row[col]).replace(" ", "").split('/')[0].strip()
-                            break
+                    if pd.notna(row['Telephone']):
+                        phone = str(row['Telephone']).replace(" ", "").split('/')[0].split('\n')[0].strip()
                     
                     with st.container():
                         st.markdown(f"""
                         <div style="background-color: #FFFFFF; border-radius: 10px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid #2E86AB; margin-bottom: 10px;">
                             <h3 style="margin-top: 0; color: #2E86AB;">🏥 {row['Name of DE/DCU']}</h3>
-                            <p style="color: #555; font-size: 1.05em;">📍 {row['地址']}</p>
+                            <p style="color: #555; font-size: 1.05em;">📍 {row['Address_ZH']}</p>
                         </div>
                         """, unsafe_allow_html=True)
                         
@@ -234,9 +223,9 @@ if vacancy_df is not None:
                                 st.button("無電話", disabled=True, use_container_width=True)
                     st.write("")
             else:
-                st.info(f"ℹ️ 目前 {selected_district} 沒有符合條件（空缺 ≥ {min_vacancy} 或搜尋關鍵字）的中心。請嘗試清除關鍵字或降低空缺要求。")
+                st.info(f"ℹ️ 目前 {selected_district} 沒有符合條件（空缺 ≥ {min_vacancy} 或關鍵字）的中心。")
         else:
-            st.info("💡 政策制定者視角：已為您隱藏前線暫托名單，請重點關注下方的宏觀資源分佈圖表。")
+            st.info("💡 政策制定者視角：已為您隱藏前線暫托名單。")
     else:
         st.info("💡 請在左側選擇一個具體的『服務區域』以查看暫托空缺名單。")
 
