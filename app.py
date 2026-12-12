@@ -181,11 +181,11 @@ if vacancy_df is not None:
 
                 st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
                 
-                for _, row in district_vacancy.iterrows():
+                               for _, row in district_vacancy.iterrows():
                     # 獲取距離
                     dist_text = f"🚗 距離：{row['Distance']:.1f} 公里" if 'Distance' in row and pd.notna(row['Distance']) else ""
                     
-                    # 獲取電話 (確保相容 Tel. 或 Telephone 欄位)
+                    # 獲取電話
                     phone = "未提供"
                     for col in row.index:
                         if 'tel' in col.lower():
@@ -193,9 +193,7 @@ if vacancy_df is not None:
                                 phone = str(row[col]).replace(" ", "").split('/')[0].split('\n')[0].strip()
                             break
                     
-                    # 卡片顯示
-                    with st.container():
-                                           # 獲取中英文名稱與地址
+                    # 【新增】獲取中英文名稱與地址
                     name_en = row.get('Name of DE/DCU', '')
                     name_zh = row.get('長者日間護理中心／單位名稱', '')
                     address = row.get('Address', row.get('地址', '無地址'))
