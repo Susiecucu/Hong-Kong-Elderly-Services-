@@ -1,6 +1,5 @@
 # ==================================================
-# ElderEase - 香港長者服務資源查詢工具 (終極完全版)
-# 運行: streamlit run app.py
+# ElderEase - 香港長者服務資源查詢工具 (最終完整版)
 # ==================================================
 
 import streamlit as st
@@ -14,44 +13,37 @@ from pyproj import Transformer
 # ==================================================
 # 1. 頁面設置 & 高級 UI 美化
 # ==================================================
-st.set_page_config(
-    page_title="ElderEase | 香港長者服務資源導航",
-    page_icon="🧓",
-    layout="wide"
-)
+st.set_page_config(page_title="ElderEase | 樂齡導航", page_icon="🧓", layout="wide")
 
-# 全局 CSS 美化
 st.markdown("""
     <style>
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-    header {visibility: hidden;}
+    #MainMenu {visibility: hidden;} footer {visibility: hidden;} header {visibility: hidden;}
     .stApp { background-color: #F4F6F9; font-family: 'Helvetica Neue', sans-serif; }
-    div[data-testid="stMetric"] {
-        background-color: #FFFFFF; border-radius: 12px; padding: 20px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-left: 5px solid #2E86AB;
-    }
+    div[data-testid="stMetric"] { background-color: #FFFFFF; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-left: 5px solid #2E86AB; }
     section[data-testid="stSidebar"] { background-color: #FFFFFF; border-right: 1px solid #E0E0E0; padding-top: 2rem; }
-    h1 { background: -webkit-linear-gradient(45deg, #2E86AB, #A23B2C); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
+    /* 美化資訊卡片 */
+    .info-box { background-color: #FFFFFF; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #2E86AB;}
+    .distance-text { color: #E67E22; font-weight: bold; font-size: 1.1em; }
+    .vacancy-text { color: #27AE60; font-weight: bold; font-size: 1.1em; }
     </style>
 """, unsafe_allow_html=True)
 
 st.title("🧓 ElderEase 智慧樂齡導航平台")
 st.markdown("### 讓照顧資源不再錯配，讓愛不再受郵區限制")
-st.caption("資料來源: DATA.GOV.HK & SWD & 地政總署 | 系統版本: Prototype v1.0")
-
 
 # ==================================================
 # 2. 數據加載
 # ==================================================
 @st.cache_data
 def load_data():
+    # 請確保你的 CSV 檔案在同一目錄下
     return pd.read_csv("service_vs_income_summary_with_coords.csv")
 
 @st.cache_data
 def load_vacancy_data():
     url = "https://www.swd.gov.hk/datagovhk/elderly/Vacancy-Position-of-DPDRSE.csv"
     df = pd.read_csv(url, encoding='utf-16', sep='\t')
+    # 清除欄位名稱的隱藏空格
     df.columns = df.columns.str.strip()
     df["No. of Vacancy"] = pd.to_numeric(df["No. of Vacancy"], errors='coerce')
     df["No. of Place"] = pd.to_numeric(df["No. of Place"], errors='coerce')
@@ -59,238 +51,153 @@ def load_vacancy_data():
 
 try:
     df = load_data()
-    st.success(f"✅ 成功載入 {len(df)} 個區的社經與服務數據")
-except FileNotFoundError:
-    st.error("❌ 找不到數據文件，請先運行主程式生成 CSV 文件")
+except Exception as e:
+    st.error(f"無法載入本地數據: {e}")
     st.stop()
 
 try:
     vacancy_df = load_vacancy_data()
-    st.caption("✅ 已串接社署即時暫托空缺數據 API")
 except Exception as e:
+    st.error(f"無法載入社署暫托數據: {e}")
     vacancy_df = None
-    st.warning(f"⚠️ 無法載入暫托數據: {e}")
 
-# 計算距離的函數 (Haversine formula)
 def calculate_distance(lat1, lon1, lat2, lon2):
-    if pd.isna(lat1) or pd.isna(lon1) or pd.isna(lat2) or pd.isna(lon2):
-        return None
-    R = 6371  # 地球半徑（公里）
+    if pd.isna(lat1) or pd.isna(lon1) or pd.isna(lat2) or pd.isna(lon2): return None
+    R = 6371
     dlat = math.radians(lat2 - lat1)
     dlon = math.radians(lon2 - lon1)
     a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon/2)**2
-    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
-    return R * c
-
+    return R * (2 * math.atan2(math.sqrt(a), math.sqrt(1-a)))
 
 # ==================================================
-# 3. 側邊欄 (定位、篩選、產品簡介)
+# 3. 側邊欄 (定位、篩選)
 # ==================================================
-st.sidebar.markdown("### 🌟 關於 ElderEase")
-st.sidebar.info("我們打破數據壁壘，讓家屬、社工與政策制定者能用最直觀的方式，看見香港長者服務的資源錯配。")
-st.sidebar.markdown("---")
+st.sidebar.markdown("### 📍 服務區域定位")
+districts = df["District"].tolist()
+# 預設選擇深水埗，確保 Demo 時有資料
+default_index = districts.index('Sham Shui Po') if 'Sham Shui Po' in districts else 0
+selected_district = st.sidebar.selectbox("選擇區域", districts, index=default_index)
 
-# 3.1 選擇區域
-st.sidebar.header("📍 服務區域定位")
-districts = ["全部"] + df["District"].tolist()
-selected_district = st.sidebar.selectbox("選擇區域", districts)
-
-# 3.2 進階篩選
 st.sidebar.markdown("---")
 st.sidebar.markdown("### ⚙️ 進階篩選")
 min_vacancy = st.sidebar.slider("最少空缺名額", 1, 20, 1)
-org_keyword = st.sidebar.text_input("搜尋機構名稱（如：東華）", "")
+org_keyword = st.sidebar.text_input("搜尋機構名稱 (按 Enter)", "")
 
-# 3.3 距離計算 (真實地址定位 + HK80 轉 WGS84)
 st.sidebar.markdown("---")
 st.sidebar.markdown("### 📍 距離計算")
-
-landmarks = {
-    "不計算距離": None,
-    "中環 (Central)": (22.2819, 114.1582),
-    "深水埗 (Sham Shui Po)": (22.3307, 114.1622),
-    "沙田 (Sha Tin)": (22.3771, 114.1974),
-    "觀塘 (Kwun Tong)": (22.3122, 114.2258),
-}
+landmarks = {"不計算距離": None, "中環": (22.2819, 114.1582), "深水埗": (22.3307, 114.1622), "沙田": (22.3771, 114.1974)}
 selected_landmark = st.sidebar.selectbox("選擇參考地標", list(landmarks.keys()))
 
 base_lat, base_lon = None, None
-
 if selected_landmark == "不計算距離":
-    st.sidebar.caption("或輸入您的住址（例如：深水埗 元州街）：")
-    user_address = st.sidebar.text_input("輸入地址", "")
-
+    user_address = st.sidebar.text_input("或輸入地址 (按 Enter 定位)", "")
     if user_address:
-        with st.sidebar.spinner("正在透過地政總署 API 定位..."):
-            try:
-                # 正確的 API URL
-                geo_url = f"https://www.map.gov.hk/gs/api/v1.0.0/locationSearch?q={user_address}"
-                response = requests.get(geo_url, timeout=8)
-                response.raise_for_status()  # 若 HTTP 錯誤就拋出異常
-                geo_data = response.json()
-
-                if geo_data and len(geo_data) > 0:
-                    result = geo_data[0]
-                    x_hk80 = float(result['x'])
-                    y_hk80 = float(result['y'])
-
-                    # 將 HK80 坐標轉換為 WGS84 經緯度
-                    transformer = Transformer.from_crs("EPSG:2326", "EPSG:4326", always_xy=True)
-                    lon_wgs84, lat_wgs84 = transformer.transform(x_hk80, y_hk80)
-
-                    base_lat, base_lon = lat_wgs84, lon_wgs84
-                    st.sidebar.success(f"✅ 定位成功：{result['nameZH']}")
-                    st.sidebar.caption(f"（{result['districtZH']}）")
-                else:
-                    st.sidebar.error("❌ 找不到該地址，請嘗試其他關鍵字。")
-            except requests.exceptions.Timeout:
-                st.sidebar.error("⚠️ API 請求逾時，請檢查網路連線。")
-            except Exception as e:
-                st.sidebar.error(f"⚠️ 定位失敗：{e}")
+        try:
+            res = requests.get(f"https://www.map.gov.hk/gs/api/v1.0.0/locationSearch?q={user_address}", timeout=5).json()
+            if res:
+                transformer = Transformer.from_crs("EPSG:2326", "EPSG:4326", always_xy=True)
+                base_lon, base_lat = transformer.transform(float(res[0]['x']), float(res[0]['y']))
+                st.sidebar.success(f"✅ 定位：{res[0]['nameZH']}")
+        except: st.sidebar.error("定位失敗，請重試")
 else:
     base_lat, base_lon = landmarks[selected_landmark]
-
 
 # ==================================================
 # 4. 頂部指標卡
 # ==================================================
 col1, col2, col3, col4 = st.columns(4)
-total_services = df["Total_Service_Points"].sum()
-total_public = df["Public_Total_Points"].sum()
-total_private = df["Private_Nursing_Homes"].sum()
-avg_vacancy = df["Vacancy_Rate"].mean() if "Vacancy_Rate" in df.columns else 0
-
-col1.metric("🏛️ 全港服務點總數", int(total_services))
-col2.metric("✅ 公營服務點", int(total_public))
-col3.metric("🏢 私營安老院", int(total_private))
-col4.metric("📊 平均空缺率", f"{avg_vacancy:.1f}%")
-
+col1.metric("🏛️ 全港服務點", int(df["Total_Service_Points"].sum()))
+col2.metric("✅ 公營服務點", int(df["Public_Total_Points"].sum()))
+col3.metric("🏢 私營安老院", int(df["Private_Nursing_Homes"].sum()))
+col4.metric("📊 平均空缺率", f"{df['Vacancy_Rate'].mean():.1f}%")
 st.divider()
 
-
 # ==================================================
-# 5. 數據展示區
+# 5. 暫托名單展示區 (卡片式 + 安全獲取電話)
 # ==================================================
-if selected_district == "全部":
-    display_df = df
-    st.subheader("📊 18區服務分佈總覽")
-else:
-    display_df = df[df["District"] == selected_district]
-    st.subheader(f"📊 {selected_district} 的服務數據")
+st.subheader(f"📍 {selected_district} 暫托中心空缺名單")
+if vacancy_df is not None:
+    # 過濾數據
+    district_vacancy = vacancy_df[
+        (vacancy_df["District"].str.strip().str.upper() == selected_district.upper()) &
+        (vacancy_df["No. of Vacancy"] >= min_vacancy)
+    ]
+    if org_keyword:
+        district_vacancy = district_vacancy[district_vacancy["Name of DE/DCU"].str.contains(org_keyword, case=False, na=False)]
 
-st.dataframe(display_df, use_container_width=True)
+    if len(district_vacancy) > 0:
+        # 計算距離
+        if base_lat and base_lon and 'Latitude' in district_vacancy.columns:
+            district_vacancy = district_vacancy.copy()
+            district_vacancy['Distance'] = district_vacancy.apply(lambda row: calculate_distance(base_lat, base_lon, row['Latitude'], row['Longitude']), axis=1)
+            district_vacancy = district_vacancy.sort_values(by='Distance', na_position='last')
 
-
-# ==================================================
-# 6. 暫托空缺名單 (卡片式 + 距離排序)
-# ==================================================
-if selected_district != "全部" and vacancy_df is not None:
-    st.subheader(f"📍 {selected_district} 有空缺的暫托中心")
-
-    try:
-        # 過濾條件
-        district_vacancy = vacancy_df[
-            (vacancy_df["District"].str.strip().str.upper() == selected_district.upper()) &
-            (vacancy_df["No. of Vacancy"] > 0)
-        ]
+        st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
         
-        if org_keyword:
-            district_vacancy = district_vacancy[district_vacancy["Name of DE/DCU"].str.contains(org_keyword, case=False, na=False)]
+        for _, row in district_vacancy.iterrows():
+            # 1. 安全獲取距離
+            dist_html = f"<span class='distance-text'>🚗 距離：{row['Distance']:.1f} 公里</span>" if 'Distance' in row and pd.notna(row['Distance']) else ""
             
-        district_vacancy = district_vacancy[district_vacancy["No. of Vacancy"] >= min_vacancy]
-
-        if len(district_vacancy) > 0:
-            # 如果選擇了計算距離，就計算並排序
-            if base_lat and base_lon and 'Latitude' in district_vacancy.columns and 'Longitude' in district_vacancy.columns:
-                district_vacancy = district_vacancy.copy()
-                district_vacancy['Distance'] = district_vacancy.apply(
-                    lambda row: calculate_distance(base_lat, base_lon, row['Latitude'], row['Longitude']), axis=1
-                )
-                district_vacancy = district_vacancy.sort_values(by='Distance', na_position='last')
-
-            st.success(f"🎉 共有 {len(district_vacancy)} 間中心符合條件。")
+            # 2. 安全獲取電話號碼 (自動抓取包含 'tel' 的欄位，不怕改名或空格)
+            phone = "未提供"
+            for col in row.index:
+                if 'tel' in col.lower():
+                    if pd.notna(row[col]):
+                        phone = str(row[col]).split('/')[0].strip()
+                    break
             
-            for index, row in district_vacancy.iterrows():
-                with st.container():
-                    colA, colB = st.columns([3, 1])
-                    with colA:
-                        st.markdown(f"**🏥 {row['Name of DE/DCU']}**")
-                        st.caption(f"📍 地址：{row['Address']}")
-                        if 'Distance' in row and pd.notna(row['Distance']):
-                            st.markdown(f"🚗 距離：<span style='color:#2E86AB; font-weight:bold;'>{row['Distance']:.1f} 公里</span>", unsafe_allow_html=True)
-                    with colB:
-                        phone = str(row['Telephone']).split('/')[0].strip()
-                        st.markdown(f"**📞 {phone}**")
-                        st.link_button("📞 立即致電", f"tel:{phone}", use_container_width=True)
-                    
-                    st.markdown(
-                        f"<div style='background-color: #E8F4F8; padding: 10px; border-radius: 5px; margin-top: 5px;'>"
-                        f"🟢 <b>目前空缺：{row['No. of Vacancy']} 個</b> （總名額：{row['No. of Place']} 個）"
-                        f"</div>", unsafe_allow_html=True
-                    )
-                    st.divider()
-        else:
-            st.info(f"ℹ️ 目前沒有符合篩選條件的暫托中心。")
-    except Exception as e:
-        st.warning(f"⚠️ 無法載入暫托數據: {e}")
+            # 3. 渲染 HTML 卡片
+            st.markdown(f"""
+            <div class="info-box">
+                <h4 style="margin-top:0;">🏥 {row['Name of DE/DCU']}</h4>
+                <p style="color:#555;">📍 {row['Address']}</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px;">
+                    <div>
+                        {dist_html}
+                        <span class='vacancy-text'>🟢 空缺名額：{row['No. of Vacancy']} 個 (總名額 {row['No. of Place']})</span>
+                    </div>
+                    <div>
+                        <b>📞 {phone}</b>
+                    </div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+    else:
+        st.info(f"ℹ️ 目前 {selected_district} 沒有符合條件（空缺 ≥ {min_vacancy}）的中心。請嘗試降低空缺要求或清除關鍵字。")
 
 st.divider()
 
-
 # ==================================================
-# 7. 圖表與雷達圖
+# 6. 圖表與雷達圖 (美化版)
 # ==================================================
 col_left, col_right = st.columns(2)
 
 with col_left:
     st.subheader("🏛️ 公營 vs 私營服務點")
+    display_df = df[df["District"] == selected_district]
     fig1 = px.bar(display_df, x="District", y=["Public_Total_Points", "Private_Nursing_Homes"],
-                  title="各區長者服務點分佈", barmode="group",
-                  color_discrete_map={"Public_Total_Points": "#2E86AB", "Private_Nursing_Homes": "#A23B2C"})
+                  barmode="group", color_discrete_map={"Public_Total_Points": "#2E86AB", "Private_Nursing_Homes": "#A23B2C"})
     st.plotly_chart(fig1, use_container_width=True)
 
 with col_right:
-    if selected_district != "全部":
-        st.subheader("🎯 區域資源健康度 (雷達圖)")
-        district_data = df[df["District"] == selected_district].iloc[0]
-        categories = ['公營服務點', '私營服務點', '暫托空缺率', '服務多樣性', '資源平衡度']
-        
-        # 示意數值，可根據實際情況替換
-        radar_values = [
-            district_data['Public_Total_Points'] * 2, 
-            district_data['Private_Nursing_Homes'] * 2,
-            district_data['Vacancy_Rate'],
-            60, 40
-        ]
-        
-        fig_radar = go.Figure()
-        fig_radar.add_trace(go.Scatterpolar(r=radar_values, theta=categories, fill='toself', name=selected_district, line_color='#2E86AB'))
-        fig_radar.update_layout(polar=dict(radialaxis=dict(visible=True, range=[0, 100])), showlegend=False, height=350)
-        st.plotly_chart(fig_radar, use_container_width=True)
+    st.subheader("🎯 區域資源健康度")
+    data_row = df[df["District"] == selected_district].iloc[0]
+    categories = ['公營服務點', '私營服務點', '暫托空缺率', '服務多樣性', '資源平衡度']
+    # 正規化數值，讓雷達圖好看一點 (最高100)
+    radar_values = [min(data_row['Public_Total_Points'] * 5, 100), min(data_row['Private_Nursing_Homes'] * 5, 100), data_row['Vacancy_Rate'], 60, 40]
+    
+    fig_radar = go.Figure()
+    fig_radar.add_trace(go.Scatterpolar(
+        r=radar_values, theta=categories, fill='toself',
+        fillcolor='rgba(46, 134, 171, 0.3)', # 半透明淡藍色填充
+        line=dict(color='#2E86AB', width=3), # 藍色粗外線
+        name=selected_district
+    ))
+    fig_radar.update_layout(
+        polar=dict(radialaxis=dict(visible=True, range=[0, 100], showticklabels=False)), # 隱藏刻度
+        showlegend=False, height=350, margin=dict(t=40, b=40, l=40, r=40)
+    )
+    st.plotly_chart(fig_radar, use_container_width=True)
 
-# 熱力圖
-st.subheader("🔥 服務分佈熱力圖")
-heatmap_data = df.set_index("District")[["Public_Day_Care_Centres", "Public_Support_Teams", "Private_Nursing_Homes"]]
-heatmap_data.columns = ["公營日間", "公營支援", "私營安老"]
-fig3 = px.imshow(heatmap_data.T, text_auto=True, title="各區長者服務熱力圖 (顏色越深 = 服務越多)", color_continuous_scale="Blues")
-st.plotly_chart(fig3, use_container_width=True)
-
-
-# ==================================================
-# 8. 互動式地圖
-# ==================================================
-st.subheader("🗺️ 服務設施地理分佈")
-if "Latitude" in df.columns and "Longitude" in df.columns and df["Latitude"].notna().any():
-    fig4 = px.scatter_map(df, lat="Latitude", lon="Longitude", size="Total_Service_Points",
-                          color="Vacancy_Rate" if "Vacancy_Rate" in df.columns else None,
-                          hover_name="District", title="各區長者服務分佈 (點越大 = 服務越多)",
-                          map_style="carto-positron", zoom=10, center={"lat": 22.35, "lon": 114.15})
-    fig4.update_layout(height=500)
-    st.plotly_chart(fig4, use_container_width=True)
-
-
-# ==================================================
-# 9. 底部聲明
-# ==================================================
 st.divider()
 st.caption("🧓 ElderEase | 跨學科樂齡科技方案 | 本工具使用香港政府開放數據構建")
