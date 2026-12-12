@@ -1,5 +1,5 @@
 # ==================================================
-# ElderEase - 香港長者服務資源查詢工具 (完美匹配 CSV 版)
+# ElderEase - 香港長者服務資源查詢工具 (極致定位版)
 # ==================================================
 
 import streamlit as st
@@ -22,8 +22,6 @@ st.markdown("""
     div[data-testid="stMetric"] { background-color: #FFFFFF; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-left: 5px solid #2E86AB; }
     section[data-testid="stSidebar"] { background-color: #FFFFFF; border-right: 1px solid #E0E0E0; padding-top: 2rem; }
     .info-box { background-color: #FFFFFF; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #2E86AB;}
-    .distance-text { color: #E67E22; font-weight: bold; font-size: 1.1em; }
-    .vacancy-text { color: #27AE60; font-weight: bold; font-size: 1.1em; }
     </style>
 """, unsafe_allow_html=True)
 
@@ -39,28 +37,24 @@ def load_data():
 
 @st.cache_data
 def load_vacancy_data():
-    # 直接讀取 URL
     url = "https://www.swd.gov.hk/datagovhk/elderly/Vacancy-Position-of-DPDRSE.csv"
     df = pd.read_csv(url, encoding='utf-16', sep='\t')
-    # 清理欄位名稱的空格
     df.columns = df.columns.str.strip()
-    
-    # 【關鍵修正】直接使用你 CSV 檔案裡的中文欄位名稱
+    # 清理欄位名稱
     df = df.rename(columns={
-        "地區": "District_ZH",
         "No. of Vacancy": "No. of Vacancy",
         "No. of Place": "No. of Place",
         "Tel.": "Telephone",
-        "地址": "Address_ZH"
+        "地區": "District_ZH",
+        "地址": "Address_ZH",
+        "長者日間護理中心／單位名稱": "Name_ZH"
     })
-    # 確保空缺數字是數字格式
     df["No. of Vacancy"] = pd.to_numeric(df["No. of Vacancy"], errors='coerce')
-    df["No. of Place"] = pd.to_numeric(df["No. of Place"], errors='coerce')
     return df
 
 try:
     df = load_data()
-    st.success(f"✅ 成功載入 {len(df)} 個區的社經與服務數據")
+    st.success(f"✅ 成功載入 {len(df)} 個區的服務數據")
 except Exception as e:
     st.error(f"❌ 無法載入本地數據: {e}")
     st.stop()
@@ -81,50 +75,44 @@ def calculate_distance(lat1, lon1, lat2, lon2):
     return R * (2 * math.atan2(math.sqrt(a), math.sqrt(1-a)))
 
 # ==================================================
-# 3. 側邊欄 (角色切換 + 篩選)
+# 3. 側邊欄 (定位、角色切換)
 # ==================================================
 st.sidebar.markdown("### 👤 當前使用者身份")
 user_role = st.sidebar.radio(
-    "切換視角以獲得專屬資訊：",
+    "切換視角：",
     ("👨‍👩‍👧 家屬/照顧者", "💼 前線社工", "🏛️ 政策制定者")
 )
 st.sidebar.markdown("---")
 
-# 全港總空缺
-if vacancy_df is not None:
-    total_hk_vacancy = int(vacancy_df["No. of Vacancy"].sum())
-    st.sidebar.metric(label="🇭🇰 全港即時暫托空缺", value=f"{total_hk_vacancy} 個")
-    st.sidebar.markdown("---")
-
 st.sidebar.header("📍 服務區域定位")
-# 預設載入深水埗區
 districts = ["全部"] + df["District"].tolist()
 default_index = districts.index('Sham Shui Po') if 'Sham Shui Po' in districts else 0
 selected_district = st.sidebar.selectbox("選擇區域", districts, index=default_index)
 
+# 【關鍵升級】地址定位與距離計算
+st.sidebar.markdown("---")
+st.sidebar.markdown("### 🗺️ 計算距離與時間")
+user_address = st.sidebar.text_input("輸入您的地址 (按 Enter 確認)", "深水埗")
+
+base_lat, base_lon = None, None
+if user_address:
+    try:
+        # 呼叫地政總署 API
+        res = requests.get(f"https://www.map.gov.hk/gs/api/v1.0.0/locationSearch?q={user_address}", timeout=5).json()
+        if res:
+            # 轉換座標
+            transformer = Transformer.from_crs("EPSG:2326", "EPSG:4326", always_xy=True)
+            base_lon, base_lat = transformer.transform(float(res[0]['x']), float(res[0]['y']))
+            st.sidebar.success(f"✅ 成功定位：{res[0]['nameZH']}")
+        else:
+            st.sidebar.warning("⚠️ 找不到該地址，請嘗試輸入更精確的街道名。")
+    except:
+        st.sidebar.error("⚠️ 定位系統暫時無法使用，請稍後再試。")
+
 st.sidebar.markdown("---")
 st.sidebar.markdown("### ⚙️ 進階篩選")
 min_vacancy = st.sidebar.slider("最少空缺名額", 1, 20, 1)
-org_keyword = st.sidebar.text_input("搜尋機構名稱（如：東華）", "")
-
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 📍 距離計算")
-landmarks = {"不計算距離": None, "中環": (22.2819, 114.1582), "深水埗": (22.3307, 114.1622), "沙田": (22.3771, 114.1974)}
-selected_landmark = st.sidebar.selectbox("選擇參考地標", list(landmarks.keys()), index=2) # 預設深水埗
-
-base_lat, base_lon = None, None
-if selected_landmark == "不計算距離":
-    user_address = st.sidebar.text_input("或輸入地址（按 Enter 定位）", "")
-    if user_address:
-        try:
-            res = requests.get(f"https://www.map.gov.hk/gs/api/v1.0.0/locationSearch?q={user_address}", timeout=5).json()
-            if res:
-                transformer = Transformer.from_crs("EPSG:2326", "EPSG:4326", always_xy=True)
-                base_lon, base_lat = transformer.transform(float(res[0]['x']), float(res[0]['y']))
-                st.sidebar.success(f"✅ 定位：{res[0]['nameZH']}")
-        except: st.sidebar.error("⚠️ 定位失敗，請重試")
-else:
-    base_lat, base_lon = landmarks[selected_landmark]
+org_keyword = st.sidebar.text_input("搜尋機構名稱（如：東華/Tung Wah）", "Tung Wah")
 
 # ==================================================
 # 4. 頂部指標卡
@@ -146,9 +134,8 @@ else:
     display_df = df[df["District"] == selected_district]
     st.subheader(f"📊 {selected_district} 的服務數據")
 
-# 根據身份顯示提示
 if user_role == "👨‍👩‍👧 家屬/照顧者":
-    st.info("💡 **家屬視角**：下方已為您列出即時暫托空缺。您可以點擊電話致電。")
+    st.info("💡 **家屬視角**：下方已為您列出暫托空缺及**距離/時間估算**。")
 elif user_role == "💼 前線社工":
     st.info("💡 **社工視角**：請注意下方的公私營資源比例與雷達圖。")
 else:
@@ -157,10 +144,7 @@ else:
 st.dataframe(display_df, use_container_width=True)
 
 # ==================================================
-# 6. 暫托名單展示區 (還原穩定版)
-# ==================================================
-# ==================================================
-# 6. 暫托名單展示區
+# 6. 暫托名單展示區 (包含距離與時間估算)
 # ==================================================
 if vacancy_df is not None:
     if selected_district != "全部":
@@ -177,11 +161,10 @@ if vacancy_df is not None:
                 search_kw = org_keyword
                 if "東華" in search_kw: search_kw = "Tung Wah"
                 elif "保良局" in search_kw: search_kw = "Po Leung Kuk"
-                elif "聖公會" in search_kw: search_kw = "Sheng Kung Hui"
-                elif "明愛" in search_kw: search_kw = "Caritas"
                 district_vacancy = district_vacancy[district_vacancy["Name of DE/DCU"].str.contains(search_kw, case=False, na=False)]
 
             if len(district_vacancy) > 0:
+                # 【關鍵升級】計算距離並排序
                 if base_lat and base_lon and 'Latitude' in district_vacancy.columns:
                     district_vacancy = district_vacancy.copy()
                     district_vacancy['Distance'] = district_vacancy.apply(lambda row: calculate_distance(base_lat, base_lon, row['Latitude'], row['Longitude']), axis=1)
@@ -190,23 +173,25 @@ if vacancy_df is not None:
                 st.success(f"🎉 找到 {len(district_vacancy)} 間中心符合條件 (空缺 ≥ {min_vacancy})")
                 
                 for _, row in district_vacancy.iterrows():
-                    # 獲取距離
-                    dist_text = f"🚗 距離：{row['Distance']:.1f} 公里" if 'Distance' in row and pd.notna(row['Distance']) else ""
+                    # 【關鍵升級】距離與時間估算
+                    if 'Distance' in row and pd.notna(row['Distance']):
+                        dist_km = row['Distance']
+                        # 假設香港市區平均車速 15km/h，加上 5 分鐘步行時間
+                        est_time_min = int((dist_km / 15) * 60 + 5) 
+                        dist_text = f"🚗 距離：{dist_km:.1f} 公里 (約 {est_time_min} 分鐘車程)"
+                    else:
+                        dist_text = ""
                     
                     # 獲取電話
                     phone = "未提供"
-                    for col in row.index:
-                        if 'tel' in col.lower():
-                            if pd.notna(row[col]):
-                                phone = str(row[col]).replace(" ", "").split('/')[0].split('\n')[0].strip()
-                            break
+                    if 'Telephone' in row and pd.notna(row['Telephone']):
+                        phone = str(row['Telephone']).replace(" ", "").split('/')[0].split('\n')[0].strip()
                     
                     # 獲取中英文名稱與地址
                     name_en = row.get('Name of DE/DCU', '')
-                    name_zh = row.get('長者日間護理中心／單位名稱', '')
-                    address = row.get('Address', row.get('地址', '無地址'))
+                    name_zh = row.get('Name_ZH', '')
+                    address = row.get('Address', row.get('Address_ZH', '無地址'))
 
-                    # 判斷是否有中文名，如果沒有就只顯示英文
                     if pd.notna(name_zh) and str(name_zh).strip() != "":
                         title_html = f"<h3 style='margin-top: 0; color: #2E86AB;'>{name_zh}</h3><h5 style='color: #666; margin-top: -5px; margin-bottom: 15px;'>{name_en}</h5>"
                     else:
@@ -221,7 +206,7 @@ if vacancy_df is not None:
                         </div>
                         """, unsafe_allow_html=True)
                         
-                        c1, c2, c3 = st.columns([2, 2, 1])
+                        c1, c2, c3 = st.columns([2.5, 2, 1.5])
                         with c1:
                             if dist_text:
                                 st.info(dist_text)
@@ -244,6 +229,7 @@ if vacancy_df is not None:
         st.info("💡 請在左側選擇一個具體的『服務區域』以查看暫托空缺名單。")
 
 st.divider()
+
 # ==================================================
 # 7. 圖表與雷達圖
 # ==================================================
