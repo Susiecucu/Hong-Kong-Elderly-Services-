@@ -11,29 +11,65 @@ import requests
 from pyproj import Transformer
 
 # ==================================================
-# 1. 頁面設置 & 高級 UI 美化
+# 1. 頁面設置 & 全局 UI 主題設計 (藍黃配色)
 # ==================================================
 st.set_page_config(page_title="ElderEase | 樂齡導航", page_icon="🧓", layout="wide")
 
+# 全局 CSS 主題設定
 st.markdown("""
     <style>
+    /* 隱藏預設元素 */
     #MainMenu {visibility: hidden;} footer {visibility: hidden;} header {visibility: hidden;}
-    .stApp { background-color: #F4F6F9; font-family: 'Helvetica Neue', sans-serif; }
-    div[data-testid="stMetric"] { background-color: #FFFFFF; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-left: 5px solid #2E86AB; }
-    section[data-testid="stSidebar"] { background-color: #FFFFFF; border-right: 1px solid #E0E0E0; padding-top: 2rem; }
-    .info-box { background-color: #FFFFFF; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #2E86AB;}
+    
+    /* 全局背景與字體 */
+    .stApp { 
+        background-color: #F4F7F9; /* 極淺的藍灰背景 */
+        font-family: 'Helvetica Neue', sans-serif; 
+    }
+    
+    /* 指標卡美化 (深藍色左邊框) */
+    div[data-testid="stMetric"] { 
+        background-color: #FFFFFF; 
+        border-radius: 12px; 
+        padding: 20px; 
+        box-shadow: 0 4px 12px rgba(0,0,0,0.04); 
+        border-left: 6px solid #1E3A8A; /* 深海藍 */
+    }
+    
+    /* 側邊欄美化 */
+    section[data-testid="stSidebar"] { 
+        background-color: #FFFFFF; 
+        border-right: 1px solid #E0E0E0; 
+        padding-top: 2rem; 
+    }
+    
+    /* 數據顯示卡片美化 (深藍色左邊框) */
+    .info-box { 
+        background-color: #FFFFFF; 
+        border-radius: 10px; 
+        padding: 15px; 
+        margin-bottom: 15px; 
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04); 
+        border-left: 5px solid #1E3A8A; 
+    }
     </style>
 """, unsafe_allow_html=True)
 
-# 標題與標語美化
+# 標題與標語排版
 st.markdown("""
-    <div style="text-align: center; margin-bottom: 2rem;">
-        <h1 style="color: #2E86AB; font-weight: 800; font-size: 3rem; margin-bottom: 0.5rem;">
+    <div style="text-align: center; margin-bottom: 2rem; margin-top: 1rem;">
+        <!-- 1. 主標題 (深海藍) -->
+        <h1 style="color: #1E3A8A; font-weight: 800; font-size: 3.5rem; margin-bottom: 0;">
             🧓 ElderEase 老友所依
         </h1>
-        <div style="background: linear-gradient(90deg, #2E86AB 0%, #A23B2C 100%); padding: 15px 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: inline-block;">
-            <h3 style="color: white; margin: 0; font-weight: 600; letter-spacing: 1px;">
-                智慧樂齡導航平台 | 搵位唔使頻頻撲，長者服務有寄託。
+        <!-- 2. 副標題 (淺灰小字) -->
+        <p style="color: #6C757D; font-size: 1.2rem; font-weight: 500; margin-top: 5px; margin-bottom: 20px; letter-spacing: 1px;">
+            智慧樂齡導航平台
+        </p>
+        <!-- 3. Slogan (溫暖亮黃 Banner) -->
+        <div style="background-color: #FFC107; padding: 12px 30px; border-radius: 50px; box-shadow: 0 6px 15px rgba(255, 193, 7, 0.3); display: inline-block;">
+            <h3 style="color: #1E3A8A; margin: 0; font-weight: 700; font-size: 1.4rem; letter-spacing: 1px;">
+                搵位唔使頻頻撲，長者服務有寄託。
             </h3>
         </div>
     </div>
