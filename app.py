@@ -25,8 +25,19 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-st.title("🧓 ElderEase 老友所依")
-st.markdown("### 智慧樂齡導航平台 | 搵位唔使頻頻撲，長者服務有寄託。")
+# 標題與標語美化
+st.markdown("""
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <h1 style="color: #2E86AB; font-weight: 800; font-size: 3rem; margin-bottom: 0.5rem;">
+            🧓 ElderEase 老友所依
+        </h1>
+        <div style="background: linear-gradient(90deg, #2E86AB 0%, #A23B2C 100%); padding: 15px 20px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: inline-block;">
+            <h3 style="color: white; margin: 0; font-weight: 600; letter-spacing: 1px;">
+                智慧樂齡導航平台 | 搵位唔使頻頻撲，長者服務有寄託。
+            </h3>
+        </div>
+    </div>
+""", unsafe_allow_html=True)
 
 # ==================================================
 # 2. 數據加載
