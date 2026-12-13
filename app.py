@@ -308,18 +308,19 @@ if user_role == "🏛️ 政策制定者":
     st.markdown("### 🏛️ 政策視角：全港資源公平性對比")
     
     # 畫一個散佈圖：X軸是收入中位數，Y軸是暫托空缺率，看出資源是否向富人傾斜
+    # 畫一個散佈圖：X軸是收入中位數，Y軸是私營服務佔比，並加上趨勢線
     fig_policy = px.scatter(
-        df, x="Income_Median_HKD", y="Vacancy_Rate", 
+        df, x="Income_Median_HKD", y="Private_Nursing_Homes", 
         color="District", size="Total_Service_Points", 
         hover_name="District",
-        title="全港 18 區：家庭收入中位數 vs 暫托空缺率",
-        labels={"Income_Median_HKD": "家庭收入中位數 (HKD)", "Vacancy_Rate": "暫托空缺率 (%)"}
+        trendline="ols", # 【關鍵】加入這行，畫出真正的趨勢線
+        title="全港 18 區：家庭收入 vs 私營安老院數量 (趨勢線分析)",
+        labels={"Income_Median_HKD": "家庭收入中位數 (HKD)", "Private_Nursing_Homes": "私營安老院數量"}
     )
-    # 加上趨勢線，顯示是否有相關性
     fig_policy.update_traces(marker=dict(line=dict(width=1, color='DarkSlateGrey')))
     st.plotly_chart(fig_policy, use_container_width=True)
     
-    st.caption("💡 **政策洞察**：若趨勢線呈負相關（收入越低，空缺率越低），則代表基層地區的照顧資源嚴重不足，需調整撥款機制。")
+    st.caption("💡 **政策洞察**：從趨勢線可看出，**家庭收入越低的地區，私營安老院的數量往往越多**。這反映了基層地區對私營市場的嚴重依賴，政府需針對這些區域增加公營資助名額，以減輕基層家庭的經濟負擔。")
 
 st.markdown("---") # 保留原本圖表區的分隔線
 col_left, col_right = st.columns(2)
