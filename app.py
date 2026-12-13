@@ -77,7 +77,8 @@ st.markdown("""
 # ==================================================
 # 2. 數據加載
 # ==================================================
-@st.cache_data
+
+# @st.cache_data
 def load_data():
     return pd.read_csv("service_vs_income_summary_with_coords.csv")
 
