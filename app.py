@@ -308,21 +308,35 @@ if user_role == "🏛️ 政策制定者":
     st.markdown("---")
     st.markdown("### 🏛️ 政策視角：全港資源公平性對比")
     
-    # 畫一個散佈圖：X軸是收入中位數，Y軸是暫托空缺率，看出資源是否向富人傾斜
-    # 畫一個散佈圖：X軸是收入中位數，Y軸是私營服務佔比，並加上趨勢線
+    # 1. 複製一份資料來處理
+    df_policy = df.copy()
+    
+    # 2. 強制將數據轉為數字，無法轉換的（如空白）會變成 NaN
+    df_policy["Income_Median_HKD"] = pd.to_numeric(df_policy["Income_Median_HKD"], errors='coerce')
+    df_policy["Private_Nursing_Homes"] = pd.to_numeric(df_policy["Private_Nursing_Homes"], errors='coerce')
+    
+    # 3. 剔除收入為空白的數據，但【不剔除 0】，方便我們看看是不是有 0
+    df_policy = df_policy.dropna(subset=["Income_Median_HKD", "Private_Nursing_Homes"])
+    
+    # 4. 顯示除錯表格（你先看看這裡的中西區是不是 45000）
+    st.write("🔍 檢查資料：以下是目前讀取到的收入和私營院舍數量")
     st.dataframe(df_policy[["District", "Income_Median_HKD", "Private_Nursing_Homes"]])
+    
+    # 5. 畫散佈圖
     fig_policy = px.scatter(
-        df, x="Income_Median_HKD", y="Private_Nursing_Homes", 
+        df_policy, x="Income_Median_HKD", y="Private_Nursing_Homes", 
         color="District", size="Total_Service_Points", 
         hover_name="District",
-        trendline="ols", # 【關鍵】加入這行，畫出真正的趨勢線
+        trendline="ols", 
         title="全港 18 區：家庭收入 vs 私營安老院數量 (趨勢線分析)",
         labels={"Income_Median_HKD": "家庭收入中位數 (HKD)", "Private_Nursing_Homes": "私營安老院數量"}
     )
     fig_policy.update_traces(marker=dict(line=dict(width=1, color='DarkSlateGrey')))
+    fig_policy.update_layout(showlegend=False)
+    
     st.plotly_chart(fig_policy, use_container_width=True)
     
-    st.caption("💡 **政策洞察**：從趨勢線可看出，**家庭收入越低的地區，私營安老院的數量往往越多**。這反映了基層地區對私營市場的嚴重依賴，政府需針對這些區域增加公營資助名額，以減輕基層家庭的經濟負擔。")
+    st.caption("💡 **政策洞察**：家庭收入較高的地區（如中西區），往往有較多私營安老院。這反映了照顧資源的分佈受市場力量主導，政府需思考如何確保基層地區有足夠的資助名額。")
 
 st.markdown("---") # 保留原本圖表區的分隔線
 col_left, col_right = st.columns(2)
