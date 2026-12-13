@@ -1,5 +1,5 @@
 ﻿District,Income_Median_HKD,Public_Day_Care_Centres,Public_Day_Care_Capacity,Public_Support_Teams,Private_Nursing_Homes,Private_Nursing_Capacity,Public_Total_Points,Total_Service_Points,Total_Places,Total_Vacancy,Vacancy_Rate,Latitude,Longitude
-CENTRAL & WESTERN,0.0,3,104,3,12,680,6,18,,,,22.28173877,114.12491707
+CENTRAL & WESTERN,45000.0,3,104,3,12,680,6,18,,,,22.28173877,114.12491707
 EASTERN,33400.0,5,216,4,13,568,9,22,3.0,3.0,100.0,22.27898761,114.22259992
 ISLANDS,31800.0,1,20,3,0,0,4,4,,,,22.2125236,114.02700864
 KOWLOON CITY,31300.0,2,104,5,24,1757,7,31,5.0,5.0,100.0,22.31618519,114.17929109
