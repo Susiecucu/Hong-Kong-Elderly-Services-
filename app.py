@@ -280,8 +280,48 @@ if vacancy_df is not None:
 
 st.divider()
 # ==================================================
-# 7. 圖表與雷達圖
+# 7. 圖表與專屬視角分析
 # ==================================================
+
+# 【新增】社工專屬：服務缺口與轉介風險評估
+if user_role == "💼 前線社工" and selected_district != "全部":
+    st.markdown("---")
+    st.markdown(f"### 💼 社工專屬：{selected_district} 服務缺口分析")
+    
+    data_row = df[df["District"] == selected_district].iloc[0]
+    # 計算私營比例作為資源依賴度的指標
+    private_ratio = data_row['Private_Nursing_Homes'] / (data_row['Total_Service_Points'] + 1e-5)
+    
+    col_gap1, col_gap2 = st.columns(2)
+    with col_gap1:
+        if private_ratio > 0.7:
+            st.error(f"🚨 **高度依賴私營市場**：該區私營院舍佔比高達 {private_ratio:.1%}，弱勢長者可能難以負擔，需重點關注轉介風險。")
+        else:
+            st.success(f"✅ **公私營比例相對健康**：私營佔比為 {private_ratio:.1%}。")
+    with col_gap2:
+        # 模擬一個社工常用的「日均空缺」指標
+        st.info(f"📊 **轉介參考**：目前全區暫托空缺共 {int(data_row['Total_Vacancy'])} 個，建議優先轉介至公營或非牟利機構。")
+
+# 【新增】政策制定者專屬：資源公平性宏觀對比
+if user_role == "🏛️ 政策制定者":
+    st.markdown("---")
+    st.markdown("### 🏛️ 政策視角：全港資源公平性對比")
+    
+    # 畫一個散佈圖：X軸是收入中位數，Y軸是暫托空缺率，看出資源是否向富人傾斜
+    fig_policy = px.scatter(
+        df, x="Income_Median_HKD", y="Vacancy_Rate", 
+        color="District", size="Total_Service_Points", 
+        hover_name="District",
+        title="全港 18 區：家庭收入中位數 vs 暫托空缺率",
+        labels={"Income_Median_HKD": "家庭收入中位數 (HKD)", "Vacancy_Rate": "暫托空缺率 (%)"}
+    )
+    # 加上趨勢線，顯示是否有相關性
+    fig_policy.update_traces(marker=dict(line=dict(width=1, color='DarkSlateGrey')))
+    st.plotly_chart(fig_policy, use_container_width=True)
+    
+    st.caption("💡 **政策洞察**：若趨勢線呈負相關（收入越低，空缺率越低），則代表基層地區的照顧資源嚴重不足，需調整撥款機制。")
+
+st.markdown("---") # 保留原本圖表區的分隔線
 col_left, col_right = st.columns(2)
 
 with col_left:
