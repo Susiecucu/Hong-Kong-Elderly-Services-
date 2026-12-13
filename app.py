@@ -11,7 +11,7 @@ import requests
 from pyproj import Transformer
 
 # ==================================================
-# 1. 頁面設置 & 全局 UI 主題設計 (藍黃配色)
+# 1. 頁面設置 & 全局 UI 主題設計 (HKBU 藍金配色)
 # ==================================================
 st.set_page_config(page_title="ElderEase | 樂齡導航", page_icon="🧓", layout="wide")
 
@@ -23,7 +23,7 @@ st.markdown("""
     
     /* 全局背景與字體 */
     .stApp { 
-        background-color: #F4F7F9; /* 極淺的藍灰背景 */
+        background-color: #F8F9FA; /* 極淺的灰白背景，襯托藍金 */
         font-family: 'Helvetica Neue', sans-serif; 
     }
     
@@ -33,7 +33,7 @@ st.markdown("""
         border-radius: 12px; 
         padding: 20px; 
         box-shadow: 0 4px 12px rgba(0,0,0,0.04); 
-        border-left: 6px solid #1E3A8A; /* 深海藍 */
+        border-left: 6px solid #003366; /* HKBU 深藍 */
     }
     
     /* 側邊欄美化 */
@@ -50,7 +50,7 @@ st.markdown("""
         padding: 15px; 
         margin-bottom: 15px; 
         box-shadow: 0 2px 8px rgba(0,0,0,0.04); 
-        border-left: 5px solid #1E3A8A; 
+        border-left: 5px solid #003366; 
     }
     </style>
 """, unsafe_allow_html=True)
@@ -58,23 +58,22 @@ st.markdown("""
 # 標題與標語排版
 st.markdown("""
     <div style="text-align: center; margin-bottom: 2rem; margin-top: 1rem;">
-        <!-- 1. 主標題 (深海藍) -->
-        <h1 style="color: #1E3A8A; font-weight: 800; font-size: 3.5rem; margin-bottom: 0;">
+        <!-- 1. 主標題 (HKBU 深藍) -->
+        <h1 style="color: #003366; font-weight: 800; font-size: 3.5rem; margin-bottom: 0;">
             🧓 ElderEase 老友所依
         </h1>
         <!-- 2. 副標題 (淺灰小字) -->
         <p style="color: #6C757D; font-size: 1.2rem; font-weight: 500; margin-top: 5px; margin-bottom: 20px; letter-spacing: 1px;">
             智慧樂齡導航平台
         </p>
-        <!-- 3. Slogan (溫暖亮黃 Banner) -->
-        <div style="background-color: #FFC107; padding: 12px 30px; border-radius: 50px; box-shadow: 0 6px 15px rgba(255, 193, 7, 0.3); display: inline-block;">
-            <h3 style="color: #1E3A8A; margin: 0; font-weight: 700; font-size: 1.4rem; letter-spacing: 1px;">
+        <!-- 3. Slogan (HKBU 金色 Banner) -->
+        <div style="background-color: #C5A059; padding: 12px 30px; border-radius: 50px; box-shadow: 0 6px 15px rgba(197, 160, 89, 0.3); display: inline-block;">
+            <h3 style="color: #FFFFFF; margin: 0; font-weight: 700; font-size: 1.4rem; letter-spacing: 1px;">
                 搵位唔使頻頻撲，長者服務有寄託。
             </h3>
         </div>
     </div>
 """, unsafe_allow_html=True)
-
 # ==================================================
 # 2. 數據加載
 # ==================================================
