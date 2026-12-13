@@ -310,6 +310,7 @@ if user_role == "🏛️ 政策制定者":
     
     # 畫一個散佈圖：X軸是收入中位數，Y軸是暫托空缺率，看出資源是否向富人傾斜
     # 畫一個散佈圖：X軸是收入中位數，Y軸是私營服務佔比，並加上趨勢線
+    st.dataframe(df_policy[["District", "Income_Median_HKD", "Private_Nursing_Homes"]])
     fig_policy = px.scatter(
         df, x="Income_Median_HKD", y="Private_Nursing_Homes", 
         color="District", size="Total_Service_Points", 
