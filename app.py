@@ -319,10 +319,17 @@ if user_role == "🏛️ 政策制定者":
         df_policy, x="Income_Median_HKD", y="Private_Nursing_Homes", 
         color="District", size="Total_Service_Points", 
         hover_name="District",
-        trendline="ols", # 這裡畫趨勢線
         title="全港 18 區：家庭收入中位數 vs 私營安老院數量",
         labels={"Income_Median_HKD": "家庭收入中位數 (HKD)", "Private_Nursing_Homes": "私營安老院數量 (間)"}
     )
+    
+    # 畫一條「平均線」，區分高/低收入，高/低資源
+    avg_income = df_policy["Income_Median_HKD"].mean()
+    avg_private = df_policy["Private_Nursing_Homes"].mean()
+    
+    fig_policy.add_vline(x=avg_income, line_dash="dash", line_color="gray", annotation_text="全港平均收入")
+    fig_policy.add_hline(y=avg_private, line_dash="dash", line_color="gray", annotation_text="全港平均私營數量")
+    
     fig_policy.update_traces(marker=dict(line=dict(width=1, color='DarkSlateGrey')))
     fig_policy.update_layout(showlegend=False)
     
@@ -330,10 +337,12 @@ if user_role == "🏛️ 政策制定者":
     
     # 全局政策洞察
     st.info("""
-    **📊 全局政策洞察：**
-    圖中的**趨勢線呈現明顯的正相關**——家庭收入越高的地區，私營安老院的數量往往越多。這揭示了一個核心的社會問題：**私營市場的資源分佈是「跟著錢走」的**。
+    **📊 全局政策洞察：揭開「資源錯配」的真相**
+    這張散佈圖打破了一個常見的迷思：私營市場並非純粹「跟著錢走」。
     
-    在現行機制下，私營機構傾向進駐高收入地區（如中西區），導致基層地區（如深水埗、觀塘）的長者不僅面對公營服務輪候時間長的問題，連私營市場的選擇也相對匱乏。這份數據可作為政策制定者重新評估「安老服務撥款機制」與「公私營合作模式」的實證基礎，以確保資源分配能真正回應弱勢群體的需求。
+    觀察圖表可以發現，部分**高收入地區**（如中西區 45k），其私營安老院數量其實低於全港平均；而部分**基層地區**（如深水埗、觀塘 25k 左右），私營院舍數量反而密集。
+    
+    **這反映了一個深層的社會現象**：基層長者因為無法負擔高昂的私營費用，或者公營資源輪候時間過長，導致基層地區對「私營但相對平價」的安老服務產生了巨大的被動需求。政府若只按地區收入來撥款，將無法精準解決這種「基層高需求、但資源錯配」的結構性問題。
     """)
 
 st.markdown("---") # 保留原本圖表區的分隔線
