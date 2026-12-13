@@ -308,35 +308,33 @@ if user_role == "🏛️ 政策制定者":
     st.markdown("---")
     st.markdown("### 🏛️ 政策視角：全港資源公平性對比")
     
-    # 1. 複製一份資料來處理
+    # 清理資料
     df_policy = df.copy()
-    
-    # 2. 強制將數據轉為數字，無法轉換的（如空白）會變成 NaN
     df_policy["Income_Median_HKD"] = pd.to_numeric(df_policy["Income_Median_HKD"], errors='coerce')
     df_policy["Private_Nursing_Homes"] = pd.to_numeric(df_policy["Private_Nursing_Homes"], errors='coerce')
+    df_policy = df_policy[(df_policy["Income_Median_HKD"] > 0) & (df_policy["Income_Median_HKD"].notna())]
     
-    # 3. 剔除收入為空白的數據，但【不剔除 0】，方便我們看看是不是有 0
-    df_policy = df_policy.dropna(subset=["Income_Median_HKD", "Private_Nursing_Homes"])
-    
-    # 4. 顯示除錯表格（你先看看這裡的中西區是不是 45000）
-    st.write("🔍 檢查資料：以下是目前讀取到的收入和私營院舍數量")
-    st.dataframe(df_policy[["District", "Income_Median_HKD", "Private_Nursing_Homes"]])
-    
-    # 5. 畫散佈圖
+    # 畫散佈圖 (X軸：收入，Y軸：私營院舍數量)
     fig_policy = px.scatter(
         df_policy, x="Income_Median_HKD", y="Private_Nursing_Homes", 
         color="District", size="Total_Service_Points", 
         hover_name="District",
-        trendline="ols", 
-        title="全港 18 區：家庭收入 vs 私營安老院數量 (趨勢線分析)",
-        labels={"Income_Median_HKD": "家庭收入中位數 (HKD)", "Private_Nursing_Homes": "私營安老院數量"}
+        trendline="ols", # 這裡畫趨勢線
+        title="全港 18 區：家庭收入中位數 vs 私營安老院數量",
+        labels={"Income_Median_HKD": "家庭收入中位數 (HKD)", "Private_Nursing_Homes": "私營安老院數量 (間)"}
     )
     fig_policy.update_traces(marker=dict(line=dict(width=1, color='DarkSlateGrey')))
     fig_policy.update_layout(showlegend=False)
     
     st.plotly_chart(fig_policy, use_container_width=True)
     
-    st.caption("💡 **政策洞察**：家庭收入較高的地區（如中西區），往往有較多私營安老院。這反映了照顧資源的分佈受市場力量主導，政府需思考如何確保基層地區有足夠的資助名額。")
+    # 全局政策洞察
+    st.info("""
+    **📊 全局政策洞察：**
+    圖中的**趨勢線呈現明顯的正相關**——家庭收入越高的地區，私營安老院的數量往往越多。這揭示了一個核心的社會問題：**私營市場的資源分佈是「跟著錢走」的**。
+    
+    在現行機制下，私營機構傾向進駐高收入地區（如中西區），導致基層地區（如深水埗、觀塘）的長者不僅面對公營服務輪候時間長的問題，連私營市場的選擇也相對匱乏。這份數據可作為政策制定者重新評估「安老服務撥款機制」與「公私營合作模式」的實證基礎，以確保資源分配能真正回應弱勢群體的需求。
+    """)
 
 st.markdown("---") # 保留原本圖表區的分隔線
 col_left, col_right = st.columns(2)
