@@ -303,6 +303,10 @@ if vacancy_df is not None:
                                                     # 【新增】前往機構網站按鈕
                             if center_website:
                                 st.link_button("🌐 前往機構網站", center_website, use_container_width=True)
+                                                    # 【新增】前往 Google Maps 導航按鈕
+                            map_query = f"{address} {name_en}".replace(" ", "+")
+                            google_maps_url = f"https://www.google.com/maps/search/?api=1&query={map_query}"
+                            st.link_button("🗺️ 在地圖上查看（導航）", google_maps_url, use_container_width=True)
                     st.write("")
             else:
                 st.info(f"ℹ️ 目前 {selected_district} 沒有符合條件（空缺 ≥ {min_vacancy} 或關鍵字）的中心。")
