@@ -302,7 +302,7 @@ if vacancy_df is not None:
                                 st.button("無電話", disabled=True, use_container_width=True)
                                                     # 【新增】前往機構網站按鈕
                             if center_website:
-                            st.link_button("🌐 前往機構網站", center_website, use_container_width=True)
+                                st.link_button("🌐 前往機構網站", center_website, use_container_width=True)
                     st.write("")
             else:
                 st.info(f"ℹ️ 目前 {selected_district} 沒有符合條件（空缺 ≥ {min_vacancy} 或關鍵字）的中心。")
