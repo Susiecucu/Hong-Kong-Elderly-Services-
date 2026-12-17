@@ -194,6 +194,29 @@ st.dataframe(display_df, use_container_width=True)
 # 6. 暫托名單展示區
 # ==================================================
 if vacancy_df is not None:
+        # 【新增】機構關鍵字 ➔ 官方網站對照表
+    org_website_map = {
+        "Tung Wah": "https://www.tungwah.org.hk",
+        "Po Leung Kuk": "https://www.poleungkuk.org.hk",
+        "St. James": "http://www.sjs.org.hk",
+        "Haven of Hope": "https://www.hohcs.org.hk",
+        "Neighbourhood Advice-Action": "https://www.naac.org.hk",
+        "Pok Oi": "http://www.pokoi.org.hk",
+        "Yan Oi Tong": "http://www.yot.org.hk",
+        "SAGE": "https://www.sage.org.hk",
+        "Yan Chai": "https://www.yanchai.org.hk",
+        "Hong Kong Christian Service": "http://www.hkcs.org",
+        "Baptist Oi Kwan": "http://www.bokss.org.hk",
+        "Salvation Army": "https://www.salvation.org.hk",
+        "Helping Hand": "https://www.helpinghand.org.hk",
+        "Senior Care": "https://www.seniorcare.com.hk",
+        "Caritas": "https://www.caritas.org.hk",
+        "Sheng Kung Hui": "https://www.skhwc.org.hk",
+        "Christian Family Service": "https://www.cfsc.org.hk",
+        "Evangelical Lutheran": "https://www.elchk.org.hk",
+        "Hong Kong Young Women's Christian Association": "https://www.ywca.org.hk",
+        "Hong Kong Children & Youth Services": "https://www.hkcys.org.hk",
+    }
     if selected_district != "全部":
         if user_role in ["👨‍👩‍👧 家屬/照顧者", "💼 前線社工"]:
             st.subheader(f"📍 {selected_district} 有空缺的暫托中心")
@@ -242,6 +265,12 @@ if vacancy_df is not None:
                     name_en = row.get('Name of DE/DCU', '')
                     name_zh = row.get('Name_ZH', '')
                     address = row.get('Address', row.get('Address_ZH', '無地址'))
+                                        # 【新增】匹配機構網站
+                    center_website = None
+                    for key, url in org_website_map.items():
+                        if key.lower() in name_en.lower():
+                            center_website = url
+                            break
 
                     if pd.notna(name_zh) and str(name_zh).strip() != "":
                         title_html = f"<h3 style='margin-top: 0; color: #2E86AB;'>{name_zh}</h3><h5 style='color: #666; margin-top: -5px; margin-bottom: 15px;'>{name_en}</h5>"
@@ -271,6 +300,9 @@ if vacancy_df is not None:
                                 st.link_button(f"📞 {phone}", f"tel:{phone}", use_container_width=True)
                             else:
                                 st.button("無電話", disabled=True, use_container_width=True)
+                                                    # 【新增】前往機構網站按鈕
+                            if center_website:
+                            st.link_button("🌐 前往機構網站", center_website, use_container_width=True)
                     st.write("")
             else:
                 st.info(f"ℹ️ 目前 {selected_district} 沒有符合條件（空缺 ≥ {min_vacancy} 或關鍵字）的中心。")
