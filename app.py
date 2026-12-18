@@ -257,14 +257,19 @@ if vacancy_df is not None:
                         dist_text = ""
                     
                     # 獲取電話
+                                       # 獲取中英文名稱與地址
+                    name_en = row.get('Name of DE/DCU', '')
+                    name_zh = row.get('Name_ZH', '')
+                    address = row.get('Address', row.get('Address_ZH', '無地址'))
+
+                    # 獲取電話（含手動修正）
                     phone = "未提供"
                     if 'Telephone' in row and pd.notna(row['Telephone']):
                         phone = str(row['Telephone']).replace(" ", "").split('/')[0].split('\n')[0].strip()
                     
-                    # 獲取中英文名稱與地址
-                    name_en = row.get('Name of DE/DCU', '')
-                    name_zh = row.get('Name_ZH', '')
-                    address = row.get('Address', row.get('Address_ZH', '無地址'))
+                    # 【修正】香港基督教女青年會利梁趣沂樂齡日間護理中心的正確電話
+                    if "Fanling Queens Hill" in name_en or "利梁趣沂" in name_zh:
+                        phone = "26762000"
                                         # 【新增】匹配機構網站
                     center_website = None
                     for key, url in org_website_map.items():
